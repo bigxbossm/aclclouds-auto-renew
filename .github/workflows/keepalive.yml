@@ -1,0 +1,31 @@
+name: Keepalive Workflows
+
+on:
+  schedule:
+    # 每月 1 日和 15 日自动提交一次空 commit，防止 GitHub 60 天无活动自动停用定时工作流
+    - cron: '15 3 1,15 * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-keepalive
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Commit keepalive heartbeat
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore(keepalive): refresh repository activity $(date -u +'%Y-%m-%d')"
+          git push origin HEAD:main
